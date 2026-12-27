@@ -146,14 +146,24 @@ export class RhythmGame {
   pause() {
     if (!this.running || this.paused) return;
     this.paused = true;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.releaseAllInputs();
     this.audio.pause();
   }
 
   resume() {
     if (!this.running || !this.paused) return;
     this.paused = false;
+    this.releaseAllInputs();
+    this.resize();
     this.audio.resume();
     this.lastFrameTs = performance.now();
+    if (!this.rafId) {
+      this.rafId = requestAnimationFrame((ts) => this._loop(ts));
+    }
   }
 
   stop() {
@@ -163,7 +173,13 @@ export class RhythmGame {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.releaseAllInputs();
     this.audio.stop();
+  }
+
+  releaseAllInputs() {
+    this.lanePressed = [false, false, false, false];
+    this.laneFlash = [0, 0, 0, 0];
   }
 
   getCurrentTime() {

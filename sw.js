@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rhy-pwa-v1';
+const CACHE_NAME = 'rhy-pwa-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,19 +40,18 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Cache-first for same-origin app assets
+  // Network-first with cache fallback for same-origin assets so updates apply immediately while staying offline-capable
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        if (cached) return cached;
-        return fetch(event.request).then((res) => {
+      fetch(event.request)
+        .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return res;
-        });
-      })
+        })
+        .catch(() => caches.match(event.request))
     );
   }
 });

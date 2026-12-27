@@ -42,6 +42,7 @@ class RhyApp {
     this.selectedSongId = SONGS[0].id;
     this.selectedDifficulty = 'normal';
     this.bannerDismissed = false;
+    this.activePointers = new Map();
 
     this.audio = new AudioEngine();
     this.audio.setVolume(this.settings.volume);
@@ -287,26 +288,91 @@ class RhyApp {
     });
 
     // Multi-touch & pointer input on 4 lane pads
-    const activePointers = new Map();
     this.dom.lanePads.forEach((pad) => {
       const lane = parseInt(pad.dataset.lane, 10);
       pad.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        pad.setPointerCapture?.(e.pointerId);
-        activePointers.set(e.pointerId, lane);
+        try {
+          pad.setPointerCapture?.(e.pointerId);
+        } catch {
+          // Ignore pointer capture errors on synthetic/cancelled pointers
+        }
+        this.activePointers.set(e.pointerId, { lane, pad });
         pad.classList.add('pressed');
         this.game.pressLane(lane);
       });
       const release = (e) => {
-        if (!activePointers.has(e.pointerId)) return;
-        const l = activePointers.get(e.pointerId);
-        activePointers.delete(e.pointerId);
+        if (!this.activePointers.has(e.pointerId)) return;
+        const { lane: l, pad: p } = this.activePointers.get(e.pointerId);
+        this.activePointers.delete(e.pointerId);
+        try {
+          if (p.hasPointerCapture?.(e.pointerId)) {
+            p.releasePointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore already-released capture
+        }
         this.dom.lanePads[l]?.classList.remove('pressed');
         this.game.releaseLane(l);
       };
       pad.addEventListener('pointerup', release);
       pad.addEventListener('pointercancel', release);
+      pad.addEventListener('lostpointercapture', release);
     });
+
+    // Screen lock / background / focus-loss safety lifecycle
+    const handleBackgroundOrBlur = () => {
+      this._releaseAllTouchAndFocus();
+      if (this.game.running && !this.game.paused) {
+        this.pauseGame();
+      } else if (this.audio.isPreviewing) {
+        this.audio.stop();
+        this._renderTracks();
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        handleBackgroundOrBlur();
+      } else {
+        this._releaseAllTouchAndFocus();
+        if (this.game.running) {
+          this.game.resize();
+        }
+      }
+    });
+
+    window.addEventListener('blur', handleBackgroundOrBlur);
+    window.addEventListener('pagehide', handleBackgroundOrBlur);
+    window.addEventListener('pageshow', () => {
+      this._releaseAllTouchAndFocus();
+      if (this.game.running) {
+        this.game.resize();
+      }
+    });
+  }
+
+  _releaseAllTouchAndFocus() {
+    for (const [pointerId, { pad }] of this.activePointers.entries()) {
+      try {
+        if (pad.hasPointerCapture?.(pointerId)) {
+          pad.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Ignore already-released pointer capture
+      }
+    }
+    this.activePointers.clear();
+    this.dom.lanePads.forEach((pad) => pad.classList.remove('pressed'));
+    this.game.releaseAllInputs();
+
+    if (document.activeElement && document.activeElement !== document.body) {
+      try {
+        document.activeElement.blur();
+      } catch {
+        // Ignore blur errors
+      }
+    }
   }
 
   _stepSpeed(delta) {
@@ -449,17 +515,20 @@ class RhyApp {
 
   pauseGame() {
     if (!this.game.running || this.game.paused) return;
+    this._releaseAllTouchAndFocus();
     this.game.pause();
     this._openModal(this.dom.pauseModal);
   }
 
   resumeGame() {
     if (!this.game.running || !this.game.paused) return;
+    this._releaseAllTouchAndFocus();
     this._closeModal(this.dom.pauseModal);
     this.game.resume();
   }
 
   returnToLobby() {
+    this._releaseAllTouchAndFocus();
     this.game.stop();
     this.dom.gameScreen.classList.add('hidden');
     this.dom.topbar.classList.remove('hidden');
@@ -477,6 +546,7 @@ class RhyApp {
   }
 
   _showResult(res) {
+    this._releaseAllTouchAndFocus();
     // Save record if not autoplay and not failed
     let isNewRecord = false;
     const recKey = `${res.songId}_${res.difficulty}`;

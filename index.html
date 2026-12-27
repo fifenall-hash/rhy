@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d17" />
+  <meta name="description" content="RHY — 네온 리듬액션 게임. 4레인 리듬 플레이, Web Audio 신스 사운드, 앱 아이콘 및 원클릭 PWA 간편 설치 지원." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RHY" />
+
+  <title>RHY — Neon Rhythm Action</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/png" href="./icons/favicon-64.png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <!-- Optional display font with graceful offline fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== TOP BAR ==================== -->
+    <header id="topbar" class="topbar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="RHY App Icon" class="brand-icon" />
+        <div class="brand-text">
+          <span class="brand-name">RHY</span>
+          <span class="brand-sub">Neon Rhythm Action</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-install-top" type="button" class="btn btn-install" title="앱 간편 설치">
+          <span>⬇</span>
+          <span>앱 설치</span>
+        </button>
+        <button id="btn-open-settings" type="button" class="btn btn-icon" title="설정" aria-label="설정">
+          ⚙
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== LOBBY / TRACK SELECT ==================== -->
+    <main id="lobby-screen" class="screen">
+      <div class="lobby-wrap">
+        <!-- Easy Install Banner (PWA) -->
+        <section id="install-banner" class="install-banner">
+          <div class="install-banner-left">
+            <img src="./icons/icon-192.png" alt="RHY 아이콘" class="install-banner-icon" />
+            <div>
+              <div class="install-banner-title">RHY 앱 간편 설치 (오프라인 플레이 지원)</div>
+              <div class="install-banner-desc">홈 화면 또는 바탕화면에 RHY 아이콘을 추가해 전체화면 앱으로 바로 즐겨보세요.</div>
+            </div>
+          </div>
+          <div class="install-banner-actions">
+            <button id="btn-install-banner" type="button" class="btn btn-install">⬇ 간편 설치</button>
+            <button id="btn-dismiss-banner" type="button" class="btn btn-icon" aria-label="배너 닫기">✕</button>
+          </div>
+        </section>
+
+        <!-- Hero Card -->
+        <section class="hero-card">
+          <div>
+            <div class="hero-kicker">
+              <span class="pulse-dot"></span>
+              <span>4-LANE NEON RHYTHM ACTION</span>
+            </div>
+            <h1 class="hero-title">비트에 맞춰 네온 노트를 완벽하게 연주하세요</h1>
+            <p class="hero-desc">
+              실시간 Web Audio 신스 사운드에 100% 동기화된 탭 &amp; 롱 노트, 콤보 피버 오버드라이브, 키보드와 멀티터치를 모두 지원합니다.
+            </p>
+            <div class="key-pills">
+              <span class="key-cap l0">D</span>
+              <span class="key-cap l1">F</span>
+              <span class="key-cap l2">J</span>
+              <span class="key-cap l3">K</span>
+              <span class="key-hint">키보드(D/F/J/K 또는 방향키) · 모바일 4패드 멀티터치</span>
+            </div>
+          </div>
+          <img src="./icons/icon-512.png" alt="RHY Emblem" class="hero-art" />
+        </section>
+
+        <!-- Track List Header -->
+        <div class="section-head">
+          <h2 class="section-title">TRACK SELECT</h2>
+          <div class="diff-selector" role="tablist" aria-label="난이도 선택">
+            <button type="button" class="diff-btn" data-diff="easy">EASY</button>
+            <button type="button" class="diff-btn active" data-diff="normal">NORMAL</button>
+            <button type="button" class="diff-btn" data-diff="hard">HARD</button>
+          </div>
+        </div>
+
+        <!-- Track Cards Grid -->
+        <section id="track-grid" class="track-grid" aria-label="트랙 목록"></section>
+
+        <!-- Launch Dock -->
+        <section class="launch-dock">
+          <div class="launch-options">
+            <div class="quick-control">
+              <span>노트 속도</span>
+              <div class="speed-pill">
+                <button id="speed-minus" type="button" class="speed-step" aria-label="속도 감소">−</button>
+                <span id="speed-display" class="speed-val">1.4x</span>
+                <button id="speed-plus" type="button" class="speed-step" aria-label="속도 증가">+</button>
+              </div>
+            </div>
+            <button id="btn-autoplay-chip" type="button" class="toggle-chip">AUTO PLAY: OFF</button>
+          </div>
+
+          <button id="btn-play-main" type="button" class="btn btn-primary btn-play-main">
+            ▶ PLAY NOW
+          </button>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== GAMEPLAY STAGE ==================== -->
+    <section id="game-screen" class="hidden">
+      <div class="game-hud">
+        <div class="hud-left">
+          <button id="btn-pause" type="button" class="btn btn-icon" title="일시정지 (ESC)" aria-label="일시정지">❚❚</button>
+          <div class="hud-song-info">
+            <div id="hud-song-title" class="hud-song-title">NEON PULSE</div>
+            <div id="hud-song-sub" class="hud-song-sub">NORMAL · 120 BPM</div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="hud-score" class="hud-score">0000000</div>
+          <div id="hud-acc" class="hud-acc">100.0%</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="meters">
+            <div class="meter-row">
+              <span class="meter-label">HP</span>
+              <div class="meter-bar">
+                <div id="hud-hp-fill" class="meter-fill hp"></div>
+              </div>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">FEVER</span>
+              <div class="meter-bar">
+                <div id="hud-fever-fill" class="meter-fill fever"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="song-progress-track">
+        <div id="song-progress-fill" class="song-progress-fill"></div>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="game-canvas"></canvas>
+      </div>
+
+      <div class="lane-deck" aria-label="리듬 입력 패드">
+        <button type="button" class="lane-pad" data-lane="0">D</button>
+        <button type="button" class="lane-pad" data-lane="1">F</button>
+        <button type="button" class="lane-pad" data-lane="2">J</button>
+        <button type="button" class="lane-pad" data-lane="3">K</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title" class="modal-title">SETTINGS</h2>
+        <button id="btn-close-settings" type="button" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-top">
+          <span>노트 스크롤 속도</span>
+          <span id="val-speed" class="setting-val">1.4x</span>
+        </div>
+        <input id="range-speed" type="range" min="1.0" max="2.5" step="0.1" value="1.4" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-top">
+          <span>오디오 싱크 보정 (Offset)</span>
+          <span id="val-offset" class="setting-val">+0 ms</span>
+        </div>
+        <input id="range-offset" type="range" min="-150" max="150" step="5" value="0" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-top">
+          <span>마스터 볼륨</span>
+          <span id="val-volume" class="setting-val">78%</span>
+        </div>
+        <input id="range-volume" type="range" min="0" max="1" step="0.02" value="0.78" />
+      </div>
+
+      <div class="setting-row">
+        <label class="setting-top" style="cursor:pointer;">
+          <span>타격 효과음 (Keysound)</span>
+          <input id="chk-keysound" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <label class="setting-top" style="cursor:pointer;">
+          <span>네온 파티클 이펙트</span>
+          <input id="chk-fx" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <label class="setting-top" style="cursor:pointer;">
+          <span>오토 플레이 (자동 연주 데모)</span>
+          <input id="chk-autoplay" type="checkbox" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EASY INSTALL (PWA) MODAL ==================== -->
+  <div id="install-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="install-title" class="modal-title">RHY 간편 설치</h2>
+        <button id="btn-close-install" type="button" class="modal-close" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="install-preview">
+        <img src="./icons/icon-192.png" alt="RHY App Icon" />
+        <div>
+          <div style="font-weight:800; font-size:1.05rem;">RHY — Neon Rhythm Action</div>
+          <div id="install-platform-hint" style="font-size:0.82rem; color:var(--text-secondary); margin-top:4px; line-height:1.45;">
+            홈 화면이나 바탕화면에 앱 아이콘을 추가해 오프라인에서도 바로 실행할 수 있습니다.
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-install-modal-action" type="button" class="btn btn-primary" style="width:100%; padding:13px;">
+        ⬇ 지금 바로 앱 설치하기
+      </button>
+
+      <div class="install-steps">
+        <div class="install-step-card">
+          <div class="install-step-title">Android · Windows · macOS (Chrome / Edge)</div>
+          <div class="install-step-body">
+            상단 <strong>[앱 설치]</strong> 버튼 또는 브라우저 주소창 오른쪽의 <strong>설치(⬇)</strong> 아이콘을 클릭하면 1초 만에 독립 앱으로 설치됩니다.
+          </div>
+        </div>
+        <div class="install-step-card">
+          <div class="install-step-title">iPhone · iPad (Safari)</div>
+          <div class="install-step-body">
+            Safari 하단 <strong>공유(⎋)</strong> 버튼 → <strong>[홈 화면에 추가]</strong>를 누르면 RHY 네온 아이콘이 홈 화면에 등록됩니다.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE MODAL ==================== -->
+  <div id="pause-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="modal-header">
+        <h2 id="pause-title" class="modal-title">PAUSED</h2>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button id="btn-resume" type="button" class="btn btn-primary" style="padding:13px;">▶ 계속하기</button>
+        <button id="btn-restart-pause" type="button" class="btn" style="padding:12px;">↻ 처음부터 다시</button>
+        <button id="btn-quit-pause" type="button" class="btn btn-danger" style="padding:12px;">← 곡 선택으로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RESULT MODAL ==================== -->
+  <div id="result-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="result-title" class="modal-title">STAGE RESULT</h2>
+          <div id="result-song-name" style="font-size:0.82rem; color:var(--text-secondary); margin-top:2px;">NEON PULSE · NORMAL</div>
+        </div>
+      </div>
+
+      <div class="result-hero">
+        <div>
+          <div style="font-size:0.75rem; color:var(--text-secondary); letter-spacing:0.08em;">FINAL SCORE</div>
+          <div id="result-score" class="result-score-big">0</div>
+          <div id="result-badges" class="result-badge-row"></div>
+        </div>
+        <div id="result-rank" class="result-rank">S</div>
+      </div>
+
+      <div class="result-stats">
+        <div class="stat-box"><span class="stat-k">정확도</span><span id="res-acc" class="stat-v">100.00%</span></div>
+        <div class="stat-box"><span class="stat-k">최대 콤보</span><span id="res-max-combo" class="stat-v">0</span></div>
+        <div class="stat-box"><span class="stat-k">PERFECT</span><span id="res-perfect" class="stat-v perfect">0</span></div>
+        <div class="stat-box"><span class="stat-k">GREAT</span><span id="res-great" class="stat-v great">0</span></div>
+        <div class="stat-box"><span class="stat-k">GOOD</span><span id="res-good" class="stat-v good">0</span></div>
+        <div class="stat-box"><span class="stat-k">MISS</span><span id="res-miss" class="stat-v miss">0</span></div>
+      </div>
+
+      <div class="stat-box">
+        <span class="stat-k">타이밍 분포 (FAST / SLOW)</span>
+        <span id="res-fast-slow" class="stat-v" style="font-size:0.88rem;">0 / 0</span>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-back-tracks" type="button" class="btn">곡 선택</button>
+        <button id="btn-retry" type="button" class="btn btn-primary">↻ 다시 도전</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

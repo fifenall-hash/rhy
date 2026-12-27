@@ -386,6 +386,7 @@ body {
 
 .diff-selector {
   display: inline-flex;
+  flex-wrap: wrap;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
@@ -398,13 +399,19 @@ body {
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  padding: 7px 14px;
+  letter-spacing: 0.06em;
+  padding: 7px 12px;
   border-radius: 9px;
   cursor: pointer;
   transition: all 0.16s ease;
+}
+
+.diff-btn.active[data-diff="very-easy"] {
+  background: rgba(198, 255, 0, 0.2);
+  color: var(--accent-lime);
+  box-shadow: 0 0 12px rgba(198, 255, 0, 0.24);
 }
 
 .diff-btn.active[data-diff="easy"] {

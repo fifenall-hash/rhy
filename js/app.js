@@ -1,7 +1,7 @@
 /**
  * RHY — Main Application Controller
  */
-import { SONGS, getChartForSong } from './songs.js';
+import { SONGS, DIFFICULTY_LABELS, getChartForSong } from './songs.js';
 import { AudioEngine } from './audio.js';
 import { RhythmGame } from './game.js';
 import { PWAManager } from './pwa.js';
@@ -376,7 +376,7 @@ class RhyApp {
   }
 
   _stepSpeed(delta) {
-    this.settings.scrollSpeed = Math.round(Math.max(1.0, Math.min(2.5, this.settings.scrollSpeed + delta)) * 10) / 10;
+    this.settings.scrollSpeed = Math.round(Math.max(0.4, Math.min(2.5, this.settings.scrollSpeed + delta)) * 10) / 10;
     this._persistSettings();
     this._syncSettingsUI();
   }
@@ -507,8 +507,9 @@ class RhyApp {
     this.dom.lobbyScreen.classList.add('hidden');
     this.dom.gameScreen.classList.remove('hidden');
 
+    const diffLabel = DIFFICULTY_LABELS[this.selectedDifficulty] || this.selectedDifficulty.toUpperCase();
     this.dom.hudSongTitle.textContent = song.title;
-    this.dom.hudSongSub.textContent = `${this.selectedDifficulty.toUpperCase()} · ${song.bpm} BPM${this.settings.autoPlay ? ' · AUTO' : ''}`;
+    this.dom.hudSongSub.textContent = `${diffLabel} · ${song.bpm} BPM${this.settings.autoPlay ? ' · AUTO' : ''}`;
 
     this.game.start(song, this.selectedDifficulty);
   }
@@ -565,7 +566,8 @@ class RhyApp {
       }
     }
 
-    this.dom.resultSongName.textContent = `${res.songTitle} · ${res.difficulty.toUpperCase()}`;
+    const diffLabel = DIFFICULTY_LABELS[res.difficulty] || res.difficulty.toUpperCase();
+    this.dom.resultSongName.textContent = `${res.songTitle} · ${diffLabel}`;
     this.dom.resultRank.textContent = res.rank;
     this.dom.resultRank.classList.toggle('rank-fail', res.failed);
     this.dom.resultScore.textContent = res.score.toLocaleString();

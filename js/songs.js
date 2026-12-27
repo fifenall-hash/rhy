@@ -6,6 +6,12 @@
 
 export const LANE_COLORS = ['#00f0ff', '#ff2e93', '#a855f7', '#c6ff00'];
 export const LANE_KEYS = ['D', 'F', 'J', 'K'];
+export const DIFFICULTY_LABELS = {
+  'very-easy': 'VERY EASY',
+  easy: 'EASY',
+  normal: 'NORMAL',
+  hard: 'HARD',
+};
 
 /**
  * Helper to expand musical patterns across sections.
@@ -302,7 +308,10 @@ function generateChart(song, difficulty) {
 
   // Leave a 2-beat breath at the end
   const playableEndBeat = totalBeats - 2;
-  const stepSize = difficulty === 'easy' ? 1.0 : difficulty === 'normal' ? 0.5 : 0.25;
+  const stepSize =
+    difficulty === 'very-easy' ? 2.0 :
+    difficulty === 'easy' ? 1.0 :
+    difficulty === 'normal' ? 0.5 : 0.25;
   const occupiedUntil = [-1, -1, -1, -1]; // per-lane hold occupation beat
 
   for (let beat = 4; beat < playableEndBeat; beat += stepSize) {
@@ -314,7 +323,10 @@ function generateChart(song, difficulty) {
     let shouldSpawn = false;
     let allowDouble = false;
 
-    if (difficulty === 'easy') {
+    if (difficulty === 'very-easy') {
+      // Relaxed half-note rhythm on strong downbeats (beat 1 & 3), single tap notes only
+      if (inBar === 0 || inBar === 2) shouldSpawn = true;
+    } else if (difficulty === 'easy') {
       // Quarter notes on strong beats + occasional melody beats
       if (inBar === 0 || inBar === 2) shouldSpawn = true;
       else if ((inBar === 1 || inBar === 3) && (leadEv || bar >= 4 && hash(qBeat) > 0.42)) shouldSpawn = true;
@@ -350,10 +362,11 @@ function generateChart(song, difficulty) {
       lane = freeLanes[Math.floor(hash(qBeat + 41) * freeLanes.length)];
     }
 
-    // Determine if this should be a Hold (Long) note
+    // Determine if this should be a Hold (Long) note (disabled on very-easy for simplicity)
     let durationBeats = 0;
     const isSustainedLead = leadEv && leadEv.dur >= 0.95;
     if (
+      difficulty !== 'very-easy' &&
       isSustainedLead &&
       qBeat + 1.25 < playableEndBeat &&
       !allowDouble &&
@@ -419,7 +432,7 @@ export const SONGS = [
     color: '#00f0ff',
     previewStartBeat: 48,
     seed: 1,
-    levels: { easy: 3, normal: 6, hard: 9 },
+    levels: { 'very-easy': 1, easy: 3, normal: 6, hard: 9 },
     events: buildNeonPulseEvents(),
   },
   {
@@ -433,7 +446,7 @@ export const SONGS = [
     color: '#a855f7',
     previewStartBeat: 48,
     seed: 2,
-    levels: { easy: 4, normal: 7, hard: 10 },
+    levels: { 'very-easy': 2, easy: 4, normal: 7, hard: 10 },
     events: buildCyberDriftEvents(),
   },
   {
@@ -447,7 +460,7 @@ export const SONGS = [
     color: '#ff2e93',
     previewStartBeat: 64,
     seed: 3,
-    levels: { easy: 5, normal: 8, hard: 12 },
+    levels: { 'very-easy': 2, easy: 5, normal: 8, hard: 12 },
     events: buildHyperNovaEvents(),
   },
 ];

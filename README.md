@@ -25,12 +25,12 @@
     1. **NEON PULSE** (120 BPM · Synthwave / Electro)
     2. **CYBER DRIFT** (138 BPM · Future Bass / Melodic)
     3. **HYPER NOVA** (160 BPM · Neon Hardcore / J-Core)
-  - 각 곡별 **EASY / NORMAL / HARD** 3단계 난이도 채보
+  - 각 곡별 **VERY EASY / EASY / NORMAL / HARD** 4단계 난이도 채보
 - **리듬액션 게임플레이**
   - **탭 노트 &amp; 롱(홀드) 노트**, `PERFECT / GREAT / GOOD / MISS` 정밀 판정 및 `FAST / SLOW` 타이밍 표시
   - 콤보 카운터, **FEVER OVERDRIVE (x2)** 게이지, HP 바, 랭크(`S+` ~ `D`), 최고 기록 로컬 저장
   - 키보드 (`D`, `F`, `J`, `K` 또는 방향키 `←`, `↓`, `↑`, `→`) 및 모바일/태블릿 4패드 멀티터치 지원
-  - 스크롤 속도(`1.0x`~`2.5x`), 오디오 싱크 보정(`±150ms`), 키음 토글, 오토플레이 데모 모드
+  - 스크롤 속도(`0.4x`~`2.5x`), 오디오 싱크 보정(`±150ms`), 키음 토글, 오토플레이 데모 모드
 
 ## 간편 설치 방법 (PWA)
 

@@ -186,6 +186,18 @@ export class RhythmGame {
     return this.audio.getSongTime() + this.offsetMs / 1000;
   }
 
+  _getWindows() {
+    if (this.difficulty === 'very-easy') {
+      return {
+        perfect: WINDOWS.perfect * 1.35,
+        great: WINDOWS.great * 1.3,
+        good: WINDOWS.good * 1.25,
+        miss: WINDOWS.miss * 1.25,
+      };
+    }
+    return WINDOWS;
+  }
+
   /**
    * Handle player pressing a lane (0..3)
    */
@@ -198,6 +210,7 @@ export class RhythmGame {
     this.laneFlash[lane] = 1.0;
 
     const now = this.getCurrentTime();
+    const win = this._getWindows();
     let bestNote = null;
     let bestDiff = Infinity;
 
@@ -205,11 +218,11 @@ export class RhythmGame {
       if (note.lane !== lane || note.judged || note.missed) continue;
       const diff = now - note.time;
       const absDiff = Math.abs(diff);
-      if (absDiff <= WINDOWS.miss && absDiff < bestDiff) {
+      if (absDiff <= win.miss && absDiff < bestDiff) {
         bestDiff = absDiff;
         bestNote = note;
       }
-      if (note.time - now > WINDOWS.miss) break;
+      if (note.time - now > win.miss) break;
     }
 
     if (!bestNote) {
@@ -221,9 +234,9 @@ export class RhythmGame {
     const absDiff = Math.abs(signedDiff);
 
     let judge = 'miss';
-    if (absDiff <= WINDOWS.perfect) judge = 'perfect';
-    else if (absDiff <= WINDOWS.great) judge = 'great';
-    else if (absDiff <= WINDOWS.good) judge = 'good';
+    if (absDiff <= win.perfect) judge = 'perfect';
+    else if (absDiff <= win.great) judge = 'great';
+    else if (absDiff <= win.good) judge = 'good';
 
     bestNote.judged = true;
 
@@ -280,7 +293,8 @@ export class RhythmGame {
 
     if (judge === 'miss') {
       this.combo = 0;
-      this.hp = Math.max(0, this.hp - (this.difficulty === 'easy' ? 6 : 9));
+      const hpPenalty = this.difficulty === 'very-easy' ? 3 : this.difficulty === 'easy' ? 6 : 9;
+      this.hp = Math.max(0, this.hp - hpPenalty);
       this.fever = Math.max(0, this.fever - 14);
       this.screenShake = 6;
       this.audio.playHitSound('miss');
@@ -288,7 +302,10 @@ export class RhythmGame {
       this.combo++;
       if (this.combo > this.maxCombo) this.maxCombo = this.combo;
       this.score += Math.round((SCORE_BASE[judge] + comboBonus) * multiplier);
-      this.hp = Math.min(100, this.hp + (judge === 'perfect' ? 2.2 : 1.0));
+      const hpGain = this.difficulty === 'very-easy'
+        ? (judge === 'perfect' ? 3.2 : 1.8)
+        : (judge === 'perfect' ? 2.2 : 1.0);
+      this.hp = Math.min(100, this.hp + hpGain);
       this.comboPop = 1.0;
 
       if (!this.feverActive) {
@@ -415,8 +432,9 @@ export class RhythmGame {
     }
 
     // Check active holds & missed notes
+    const missWindow = this._getWindows().miss;
     for (const note of this.notes) {
-      if (!note.judged && !note.missed && now - note.time > WINDOWS.miss) {
+      if (!note.judged && !note.missed && now - note.time > missWindow) {
         note.missed = true;
         this._applyJudgement('miss', note.lane, 0);
       }

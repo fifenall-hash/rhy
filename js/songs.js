@@ -227,6 +227,83 @@ function buildTrackEvents(cfg) {
 }
 
 /**
+ * Dedicated Psytrance / Acid Trance generator for "ACID RAIN".
+ * Continuous 4-on-the-floor kick, galloping 16th-note psy-bass, and a relentless
+ * hypnotic 16th-note resonant acid arpeggio from beat 0 to the final beat.
+ */
+function buildAcidRainEvents(bars = 28) {
+  const events = [];
+  // F# Phrygian hypnotic rave motifs (MIDI F#4=66, G4=67, A4=69, B4=71, C#5=73, D5=74, E5=76, F#5=78)
+  const arpPatterns = [
+    [66, 78, 73, 66, 67, 79, 73, 67, 66, 78, 73, 69, 71, 78, 73, 69],
+    [66, 78, 73, 66, 69, 81, 76, 69, 67, 79, 74, 67, 66, 78, 73, 64],
+    [73, 78, 81, 78, 73, 79, 82, 79, 73, 78, 81, 76, 74, 78, 73, 69],
+    [66, 73, 78, 73, 67, 74, 79, 74, 69, 76, 81, 76, 71, 78, 83, 78],
+  ];
+  const bassRoots = [42, 42, 43, 40]; // F#2, F#2, G2, E2
+
+  for (let bar = 0; bar < bars; bar++) {
+    const barBeat = bar * 4;
+    const bassRoot = bassRoots[bar % bassRoots.length];
+    const pattern = arpPatterns[Math.floor(bar / 2) % arpPatterns.length];
+
+    // Smoothly sweeping acid filter resonance across 8-bar waves + finale climax
+    const cyclePhase = (bar % 8) / 7;
+    const finaleBoost = bar >= bars - 6 ? (bar - (bars - 6)) * 550 : 0;
+    const baseCutoff = 1350 + Math.sin(cyclePhase * Math.PI) * 2400 + finaleBoost;
+
+    // 1. Relentless 4-on-the-floor Psytrance kick + crisp offbeat hats + trance claps
+    for (let b = 0; b < 4; b++) {
+      events.push({ beat: barBeat + b, type: 'kick', vel: 0.96 });
+      events.push({ beat: barBeat + b + 0.5, type: 'hat', vel: 0.44 });
+      events.push({ beat: barBeat + b + 0.25, type: 'hat', vel: 0.2 });
+      events.push({ beat: barBeat + b + 0.75, type: 'hat', vel: 0.22 });
+
+      if (bar >= 2 && (b === 1 || b === 3)) {
+        events.push({ beat: barBeat + b, type: 'snare', vel: bar >= bars - 4 ? 0.78 : 0.66 });
+      }
+
+      // 2. Signature galloping rolling 16th-note Psytrance bass (K-b-b-b)
+      for (const sub of [0.25, 0.5, 0.75]) {
+        events.push({
+          beat: barBeat + b + sub,
+          type: 'bass',
+          note: bassRoot + (sub === 0.5 ? 12 : 0),
+          dur: 0.2,
+          vel: sub === 0.5 ? 0.56 : 0.46,
+        });
+      }
+    }
+
+    // 3. Relentless 16th-note acid trance arpeggio from beat 0 to the final 16th
+    for (let s = 0; s < 16; s++) {
+      const accent = s % 4 === 0 ? 750 : s % 2 === 0 ? 300 : 0;
+      events.push({
+        beat: barBeat + s * 0.25,
+        type: 'acid',
+        note: pattern[s],
+        dur: 0.21,
+        vel: s % 4 === 0 ? 0.52 : 0.4,
+        cutoff: baseCutoff + accent,
+      });
+    }
+
+    // Subtle dark atmosphere pad on bar changes
+    if (bar % 2 === 0) {
+      events.push({
+        beat: barBeat,
+        type: 'pad',
+        notes: [bassRoot + 12, bassRoot + 19, bassRoot + 24],
+        dur: 7.4,
+        vel: 0.14,
+      });
+    }
+  }
+
+  return events.sort((a, b) => a.beat - b.beat);
+}
+
+/**
  * Melody builder helper: maps scale-degree tuples [beatOffset, degree, dur] to MIDI notes.
  */
 function scaleMelody(rootMidi, scale, tuples) {
@@ -768,6 +845,19 @@ const SONG_SPECS = [
       dropStartBar: 16,
     },
   },
+  {
+    id: 'acid-rain',
+    title: 'ACID RAIN',
+    genre: 'Psytrance · Pure Stream (단타 전용)',
+    bpm: 144,
+    bars: 28,
+    color: '#00ffaa',
+    previewStartBeat: 32,
+    seed: 21,
+    pureStream: true,
+    levels: { 'very-easy': 1, easy: 3, normal: 7, hard: 13, master: 17 },
+    customEvents: () => buildAcidRainEvents(28),
+  },
 ];
 
 // Build SONGS array with lazy-cached events so lobby initialization is instant
@@ -787,11 +877,14 @@ export const SONGS = SONG_SPECS.map((spec) => {
     color: spec.color,
     previewStartBeat: spec.previewStartBeat,
     seed: spec.seed,
+    pureStream: !!spec.pureStream,
     levels: spec.levels,
-    dropStartBar: spec.arrange.dropStartBar,
+    dropStartBar: spec.arrange?.dropStartBar || 12,
     get events() {
       if (!cachedEvents) {
-        cachedEvents = buildTrackEvents({ bars: spec.bars, ...spec.arrange });
+        cachedEvents = spec.customEvents
+          ? spec.customEvents()
+          : buildTrackEvents({ bars: spec.bars, ...spec.arrange });
       }
       return cachedEvents;
     },
@@ -812,6 +905,83 @@ function generateChart(song, difficulty) {
     const x = Math.sin(n * 12.9898 + song.seed * 78.233) * 43758.5453;
     return x - Math.floor(x);
   };
+
+  // Special Pure Single-Tap Constant-Rhythm Stream Mode (no doubles, no holds, beat 0 to end)
+  if (song.pureStream) {
+    const stepSize =
+      difficulty === 'very-easy' ? 2.0 :
+      difficulty === 'easy' ? 1.0 :
+      difficulty === 'normal' ? 0.5 : 0.25;
+    const totalSteps = Math.floor(totalBeats / stepSize);
+    let curLane = 0;
+    let dir = 1;
+
+    // Smooth wave phrases for comfortable rain-like streaming, with more dynamic crossovers on MASTER
+    const wavePatterns = [
+      [0, 1, 2, 3, 2, 1, 0, 1],
+      [3, 2, 1, 0, 1, 2, 3, 2],
+      [0, 1, 2, 1, 2, 3, 2, 1],
+      [0, 2, 1, 3, 2, 0, 1, 3],
+    ];
+    const masterPatterns = [
+      [0, 2, 1, 3, 2, 0, 3, 1],
+      [0, 1, 3, 2, 0, 3, 1, 2],
+      [3, 1, 2, 0, 3, 2, 1, 0],
+      [1, 3, 0, 2, 3, 1, 2, 0],
+    ];
+
+    for (let i = 0; i < totalSteps; i++) {
+      const qBeat = i * stepSize;
+      const barIdx = Math.floor(qBeat / 4);
+      let lane;
+
+      if (difficulty === 'master') {
+        const pat = masterPatterns[Math.floor(barIdx / 2) % masterPatterns.length];
+        lane = pat[i % pat.length];
+        if (lane === curLane) {
+          lane = (lane + 1 + Math.floor(hash(i * 17 + barIdx) * 3)) % 4;
+        }
+      } else if (difficulty === 'hard') {
+        const pat = wavePatterns[Math.floor(barIdx / 4) % wavePatterns.length];
+        lane = pat[i % pat.length];
+        if (lane === curLane) {
+          lane = (lane + 1) % 4;
+        }
+      } else {
+        // Gentle sweeping rain for VERY EASY / EASY / NORMAL
+        if (i === 0) {
+          lane = 0;
+        } else {
+          let next = curLane + dir;
+          if (next > 3 || next < 0) {
+            dir = -dir;
+            next = curLane + dir;
+          }
+          if (difficulty === 'normal' && i % 8 === 0 && hash(i * 11) > 0.55) {
+            next = (curLane + 2) % 4;
+          }
+          lane = next;
+        }
+      }
+
+      curLane = lane;
+      const time = qBeat * secPerBeat;
+      notes.push({
+        id: idCounter++,
+        lane,
+        beat: qBeat,
+        time,
+        duration: 0,
+        endTime: time,
+        isHold: false,
+        judged: false,
+        holding: false,
+        holdCompleted: false,
+        missed: false,
+      });
+    }
+    return notes;
+  }
 
   // Extract melody note beats for musical alignment
   const leadByBeat = new Map();

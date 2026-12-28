@@ -249,6 +249,9 @@ export class AudioEngine {
       case 'bell':
         this._playBell(time, ev.note, (ev.dur ?? 0.5) * secPerBeat, ev.vel ?? 0.42);
         break;
+      case 'acid':
+        this._playAcid(time, ev.note, (ev.dur ?? 0.22) * secPerBeat, ev.vel ?? 0.42, ev.cutoff ?? 2200);
+        break;
     }
   }
 
@@ -463,6 +466,31 @@ export class AudioEngine {
     osc2.start(time);
     osc1.stop(time + dur + 0.28);
     osc2.stop(time + dur + 0.28);
+  }
+
+  _playAcid(time, midi, dur, vel, cutoff = 2200) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(midiToFreq(midi), time);
+
+    filter.type = 'lowpass';
+    filter.Q.value = 7.2;
+    const peak = Math.min(8200, Math.max(600, cutoff));
+    filter.frequency.setValueAtTime(peak, time);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(240, peak * 0.24), time + Math.max(0.05, dur));
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(vel * 0.34, time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.04);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + dur + 0.06);
   }
 
   _scheduleCountdownTick(time, isGo) {

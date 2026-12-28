@@ -21,7 +21,7 @@
   - 상단 **[앱 설치]** 버튼 및 설치 배너를 통한 원클릭 PWA 설치 (`beforeinstallprompt`) 및 **몰입형 전체화면 실행 (`display: fullscreen` + Fullscreen API 상태바 숨김)** 지원
   - iOS Safari 홈 화면 추가 가이드 모달 및 Service Worker 기반 **100% 오프라인 플레이** 지원
 - **Web Audio API 실시간 신스 사운드 &amp; 22종 트랙 (원곡 오디오 포함)**
-  - 고정밀 오디오 클럭 스케줄러와 멀티 신스 음색(Lead / Pluck / 8-Bit Chip / Bell / Psytrance Acid)으로 연주되는 21곡 + 원곡 MP3 음원 기반 **`ACID RAIN (ORIGINAL)`** 포함 **총 22곡** 및 **미리듣기 · 기본/BPM/레벨순 정렬** 지원
+  - 고정밀 오디오 클럭 스케줄러와 멀티 신스 음색(Lead / Pluck / 8-Bit Chip / Bell / Psytrance Acid)으로 연주되는 21곡 + 원곡 MP3 음원 기반 **`FUTURE`** 포함 **총 22곡** 및 **미리듣기 · 기본/BPM/레벨순 정렬** 지원
   - 각 곡별 **VERY EASY / EASY / NORMAL / HARD / MASTER** 5단계 난이도 채보
 - **리듬액션 게임플레이**
   - **탭 노트 &amp; 롱(홀드) 노트**, `PERFECT / GREAT / GOOD / MISS` 정밀 판정 및 `FAST / SLOW` 타이밍 표시

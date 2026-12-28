@@ -1222,18 +1222,18 @@ input[type="range"] {
   }
 }
 
-/* Portrait mode (height > width): extend piano keypads to 2.5x length */
+/* Portrait mode (height > width): tall arcade piano keypads */
 @media (orientation: portrait) {
   .lane-deck {
     gap: 10px;
     padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
   }
   .lane-pad {
-    height: 165px; /* 66px * 2.5 */
-    border-radius: 16px;
+    height: min(330px, 44dvh); /* 165px * 2 */
+    border-radius: 18px;
     justify-content: flex-end;
-    padding-bottom: 18px;
-    font-size: 1.3rem;
+    padding-bottom: 24px;
+    font-size: 1.4rem;
     background: linear-gradient(
       180deg,
       color-mix(in srgb, var(--pad-color) 22%, #131830) 0%,
@@ -1245,6 +1245,6 @@ input[type="range"] {
 
 @media (orientation: portrait) and (max-width: 520px) {
   .lane-pad {
-    height: 190px; /* 76px * 2.5 */
+    height: min(380px, 46dvh); /* 190px * 2 */
   }
 }

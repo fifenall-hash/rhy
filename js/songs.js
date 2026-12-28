@@ -848,7 +848,7 @@ const SONG_SPECS = [
   {
     id: 'acid-rain',
     title: 'ACID RAIN',
-    genre: 'Psytrance · Pure Stream (단타 전용)',
+    genre: 'Psytrance · Pure Stream',
     bpm: 144,
     bars: 28,
     color: '#00ffaa',
@@ -860,8 +860,8 @@ const SONG_SPECS = [
   },
   {
     id: 'acid-rain-original',
-    title: 'ACID RAIN (ORIGINAL)',
-    genre: 'Original Audio · Pure Stream (원곡 · 단타 전용)',
+    title: 'FUTURE',
+    genre: 'Original Audio · Pure Stream',
     bpm: 146,
     bars: 16,
     color: '#ff8a00',

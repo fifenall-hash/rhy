@@ -18,7 +18,7 @@
 
 - **커스텀 앱 아이콘 &amp; PWA 간편 설치**
   - 전용 3D 네온 프리즘 앱 아이콘 (`icon-512.png`, `icon-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.ico`)
-  - 상단 **[앱 설치]** 버튼 및 설치 배너를 통한 원클릭 PWA 설치 (`beforeinstallprompt`)
+  - 상단 **[앱 설치]** 버튼 및 설치 배너를 통한 원클릭 PWA 설치 (`beforeinstallprompt`) 및 **몰입형 전체화면 실행 (`display: fullscreen` + Fullscreen API 상태바 숨김)** 지원
   - iOS Safari 홈 화면 추가 가이드 모달 및 Service Worker 기반 **100% 오프라인 플레이** 지원
 - **Web Audio API 실시간 신스 사운드 &amp; 20종 오리지널 트랙**
   - 외부 음원 파일 없이 고정밀 오디오 클럭 스케줄러와 멀티 신스 음색(Lead / Pluck / 8-Bit Chip / Bell)으로 연주되는 **총 20곡** (98 BPM 로파이 ~ 192 BPM 보스곡 `SINGULARITY Ω`) 및 **미리듣기 · 기본/BPM/레벨순 정렬** 지원

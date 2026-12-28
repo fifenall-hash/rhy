@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rhy-pwa-v4';
+const CACHE_NAME = 'rhy-pwa-v5';
 const APP_SHELL = [
   './',
   './index.html',

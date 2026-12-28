@@ -36,6 +36,10 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="btn-fullscreen-top" type="button" class="btn" title="전체화면 전환 (상태바 숨김)">
+          <span>⛶</span>
+          <span>전체화면</span>
+        </button>
         <button id="btn-install-top" type="button" class="btn btn-install" title="앱 간편 설치">
           <span>⬇</span>
           <span>앱 설치</span>
@@ -138,6 +142,7 @@
       <div class="game-hud">
         <div class="hud-left">
           <button id="btn-pause" type="button" class="btn btn-icon" title="일시정지 (ESC)" aria-label="일시정지">❚❚</button>
+          <button id="btn-fullscreen-game" type="button" class="btn btn-icon" title="전체화면 전환" aria-label="전체화면 전환">⛶</button>
           <div class="hud-song-info">
             <div id="hud-song-title" class="hud-song-title">NEON PULSE</div>
             <div id="hud-song-sub" class="hud-song-sub">NORMAL · 120 BPM</div>
@@ -227,6 +232,13 @@
         <label class="setting-top" style="cursor:pointer;">
           <span>네온 파티클 이펙트</span>
           <input id="chk-fx" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <label class="setting-top" style="cursor:pointer;">
+          <span>플레이 시 자동 전체화면 (상태바 숨김)</span>
+          <input id="chk-autofullscreen" type="checkbox" checked />
         </label>
       </div>
 

@@ -17,6 +17,7 @@ export class PWAManager {
 
   _detectStandalone() {
     return (
+      window.matchMedia('(display-mode: fullscreen)').matches ||
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true
     );
@@ -37,14 +38,15 @@ export class PWAManager {
       this.onToast('RHY 앱이 기기에 설치되었습니다!');
     });
 
-    // Watch display-mode changes
-    const mq = window.matchMedia('(display-mode: standalone)');
-    if (mq.addEventListener) {
-      mq.addEventListener('change', (ev) => {
-        this.isInstalled = ev.matches;
-        this.onStateChange(this.getState());
-      });
-    }
+    // Watch display-mode changes (fullscreen & standalone)
+    const mqStandalone = window.matchMedia('(display-mode: standalone)');
+    const mqFullscreen = window.matchMedia('(display-mode: fullscreen)');
+    const onDisplayModeChange = () => {
+      this.isInstalled = this._detectStandalone();
+      this.onStateChange(this.getState());
+    };
+    mqStandalone.addEventListener?.('change', onDisplayModeChange);
+    mqFullscreen.addEventListener?.('change', onDisplayModeChange);
 
     // Register Service Worker for offline play & installability
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

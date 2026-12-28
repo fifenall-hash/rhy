@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS = {
   volume: 0.78,
   keysound: true,
   fx: true,
+  autoFullscreen: true,
   autoPlay: false,
 };
 
@@ -43,6 +44,7 @@ class RhyApp {
     this.selectedDifficulty = 'normal';
     this.selectedSort = 'default';
     this.bannerDismissed = false;
+    this.userExitedFullscreen = false;
     this.activePointers = new Map();
 
     this.audio = new AudioEngine();
@@ -65,6 +67,7 @@ class RhyApp {
     this._bindEvents();
     this._renderTracks();
     this._syncSettingsUI();
+    this._syncFullscreenUI();
   }
 
   _cacheDom() {
@@ -74,7 +77,9 @@ class RhyApp {
       gameScreen: $('game-screen'),
       topbar: $('topbar'),
 
-      // Install UI
+      // Install & Fullscreen UI
+      btnFullscreenTop: $('btn-fullscreen-top'),
+      btnFullscreenGame: $('btn-fullscreen-game'),
       btnInstallTop: $('btn-install-top'),
       installBanner: $('install-banner'),
       btnInstallBanner: $('btn-install-banner'),
@@ -109,6 +114,7 @@ class RhyApp {
       valVolume: $('val-volume'),
       chkKeysound: $('chk-keysound'),
       chkFx: $('chk-fx'),
+      chkAutoFullscreen: $('chk-autofullscreen'),
       chkAutoplay: $('chk-autoplay'),
 
       // Game Stage & HUD
@@ -211,11 +217,42 @@ class RhyApp {
       this.settings.fx = e.target.checked;
       this._persistSettings();
     });
+    this.dom.chkAutoFullscreen.addEventListener('change', (e) => {
+      this.settings.autoFullscreen = e.target.checked;
+      this._persistSettings();
+    });
     this.dom.chkAutoplay.addEventListener('change', (e) => {
       this.settings.autoPlay = e.target.checked;
       this._persistSettings();
       this._syncSettingsUI();
     });
+
+    // Fullscreen toggle controls
+    this.dom.btnFullscreenTop?.addEventListener('click', () => this._toggleFullscreen());
+    this.dom.btnFullscreenGame?.addEventListener('click', () => this._toggleFullscreen());
+
+    const onFullscreenChange = () => {
+      this._syncFullscreenUI();
+      if (this.game.running) {
+        requestAnimationFrame(() => this.game.resize());
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+    // When running as an installed PWA, smoothly enter immersive fullscreen on first user gesture
+    document.addEventListener('pointerdown', (e) => {
+      if (
+        !this.settings.autoFullscreen ||
+        this.userExitedFullscreen ||
+        !this.pwa.isInstalled ||
+        this._isFullscreen()
+      ) {
+        return;
+      }
+      if (e.target?.closest?.('#btn-fullscreen-top, #btn-fullscreen-game')) return;
+      this._enterFullscreen();
+    }, { passive: true });
 
     // Install controls
     const handleInstallClick = async () => {
@@ -335,8 +372,11 @@ class RhyApp {
     });
 
     // Screen lock / background / focus-loss safety lifecycle
-    const handleBackgroundOrBlur = () => {
+    const handleBackgroundOrBlur = (exitFs = false) => {
       this._releaseAllTouchAndFocus();
+      if (exitFs && this._isFullscreen()) {
+        this._exitFullscreen();
+      }
       if (this.game.running && !this.game.paused) {
         this.pauseGame();
       } else if (this.audio.isPreviewing) {
@@ -347,7 +387,7 @@ class RhyApp {
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        handleBackgroundOrBlur();
+        handleBackgroundOrBlur(true);
       } else {
         this._releaseAllTouchAndFocus();
         if (this.game.running) {
@@ -356,14 +396,88 @@ class RhyApp {
       }
     });
 
-    window.addEventListener('blur', handleBackgroundOrBlur);
-    window.addEventListener('pagehide', handleBackgroundOrBlur);
+    window.addEventListener('blur', () => handleBackgroundOrBlur(false));
+    window.addEventListener('pagehide', () => handleBackgroundOrBlur(true));
     window.addEventListener('pageshow', () => {
       this._releaseAllTouchAndFocus();
       if (this.game.running) {
         this.game.resize();
       }
     });
+  }
+
+  _canFullscreen() {
+    const el = document.documentElement;
+    return !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  }
+
+  _isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  async _enterFullscreen() {
+    if (!this._canFullscreen() || this._isFullscreen()) return;
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) {
+        try {
+          await el.requestFullscreen({ navigationUI: 'hide' });
+        } catch {
+          await el.requestFullscreen();
+        }
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+      this.userExitedFullscreen = false;
+    } catch {
+      // Browser blocked fullscreen request (e.g. unsupported iOS Safari or non-gesture call)
+    }
+    this._syncFullscreenUI();
+  }
+
+  async _exitFullscreen() {
+    if (!this._isFullscreen()) return;
+    try {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    } catch {
+      // Ignore exit errors
+    }
+    this._syncFullscreenUI();
+  }
+
+  async _toggleFullscreen() {
+    if (!this._canFullscreen()) {
+      this.showToast('현재 브라우저에서는 전체화면 전환 API를 지원하지 않습니다. 홈 화면에 추가해 전체화면 앱으로 실행해 주세요.');
+      return;
+    }
+    if (this._isFullscreen()) {
+      this.userExitedFullscreen = true;
+      await this._exitFullscreen();
+    } else {
+      this.userExitedFullscreen = false;
+      await this._enterFullscreen();
+    }
+  }
+
+  _syncFullscreenUI() {
+    const fs = this._isFullscreen();
+    const supported = this._canFullscreen();
+    if (this.dom.btnFullscreenTop) {
+      this.dom.btnFullscreenTop.classList.toggle('hidden', !supported);
+      this.dom.btnFullscreenTop.classList.toggle('btn-fs-active', fs);
+      this.dom.btnFullscreenTop.innerHTML = fs
+        ? '<span>⤢</span><span>창모드</span>'
+        : '<span>⛶</span><span>전체화면</span>';
+    }
+    if (this.dom.btnFullscreenGame) {
+      this.dom.btnFullscreenGame.classList.toggle('hidden', !supported);
+      this.dom.btnFullscreenGame.classList.toggle('btn-fs-active', fs);
+      this.dom.btnFullscreenGame.textContent = fs ? '⤢' : '⛶';
+    }
   }
 
   _releaseAllTouchAndFocus() {
@@ -422,6 +536,7 @@ class RhyApp {
 
     this.dom.chkKeysound.checked = this.settings.keysound;
     this.dom.chkFx.checked = this.settings.fx;
+    this.dom.chkAutoFullscreen.checked = this.settings.autoFullscreen;
     this.dom.chkAutoplay.checked = this.settings.autoPlay;
 
     this.dom.btnAutoplayChip.classList.toggle('active', this.settings.autoPlay);
@@ -543,6 +658,9 @@ class RhyApp {
 
   startSelectedSong() {
     this.audio.stop();
+    if (this.settings.autoFullscreen && !this._isFullscreen()) {
+      this._enterFullscreen();
+    }
     const song = SONGS.find((s) => s.id === this.selectedSongId) || SONGS[0];
 
     this.dom.topbar.classList.add('hidden');
@@ -565,6 +683,9 @@ class RhyApp {
 
   resumeGame() {
     if (!this.game.running || !this.game.paused) return;
+    if (this.settings.autoFullscreen && !this._isFullscreen()) {
+      this._enterFullscreen();
+    }
     this._releaseAllTouchAndFocus();
     this._closeModal(this.dom.pauseModal);
     this.game.resume();

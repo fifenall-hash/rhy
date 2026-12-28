@@ -858,6 +858,20 @@ const SONG_SPECS = [
     levels: { 'very-easy': 1, easy: 3, normal: 7, hard: 13, master: 17 },
     customEvents: () => buildAcidRainEvents(28),
   },
+  {
+    id: 'acid-rain-original',
+    title: 'ACID RAIN (ORIGINAL)',
+    genre: 'Original Audio · Pure Stream (원곡 · 단타 전용)',
+    bpm: 146,
+    bars: 16,
+    color: '#ff8a00',
+    previewStartBeat: 0,
+    seed: 22,
+    pureStream: true,
+    audioUrl: './audio/psy-rain-original.mp3',
+    audioOffsetSec: 0.03,
+    levels: { 'very-easy': 1, easy: 3, normal: 7, hard: 13, master: 17 },
+  },
 ];
 
 // Build SONGS array with lazy-cached events so lobby initialization is instant
@@ -869,7 +883,7 @@ export const SONGS = SONG_SPECS.map((spec) => {
   return {
     id: spec.id,
     title: spec.title,
-    artist: 'RHY Synth Lab',
+    artist: spec.audioUrl ? 'Original Track' : 'RHY Synth Lab',
     genre: spec.genre,
     bpm: spec.bpm,
     totalBeats,
@@ -878,9 +892,12 @@ export const SONGS = SONG_SPECS.map((spec) => {
     previewStartBeat: spec.previewStartBeat,
     seed: spec.seed,
     pureStream: !!spec.pureStream,
+    audioUrl: spec.audioUrl || null,
+    audioOffsetSec: spec.audioOffsetSec || 0,
     levels: spec.levels,
     dropStartBar: spec.arrange?.dropStartBar || 12,
     get events() {
+      if (spec.audioUrl) return [];
       if (!cachedEvents) {
         cachedEvents = spec.customEvents
           ? spec.customEvents()

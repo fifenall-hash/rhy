@@ -81,6 +81,9 @@ export class RhythmGame {
 
     this._boundResize = () => this.resize();
     window.addEventListener('resize', this._boundResize);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this.resize(), 120);
+    });
     this.resize();
   }
 

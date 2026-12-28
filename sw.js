@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rhy-pwa-v6';
+const CACHE_NAME = 'rhy-pwa-v7';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './js/game.js',
   './js/pwa.js',
   './js/songs.js',
+  './audio/psy-rain-original.mp3',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

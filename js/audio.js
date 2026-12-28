@@ -32,6 +32,10 @@ export class AudioEngine {
     this.isPreviewing = false;
     this.previewSongId = null;
     this.leadInSec = 2.0; // Countdown lead-in before beat 0
+
+    // Sample-accurate decoded AudioBuffer cache for real audio tracks
+    this.bufferCache = new Map();
+    this.activeBufferSource = null;
   }
 
   ensureContext() {
@@ -90,6 +94,35 @@ export class AudioEngine {
   }
 
   /**
+   * Fetches and decodes an audio file track into an AudioBuffer (cached).
+   */
+  async preloadSong(song) {
+    if (!song || !song.audioUrl) return null;
+    if (this.bufferCache.has(song.audioUrl)) {
+      return this.bufferCache.get(song.audioUrl);
+    }
+    const ctx = this.ensureContext();
+    const res = await fetch(song.audioUrl);
+    if (!res.ok) throw new Error(`Audio fetch failed: HTTP ${res.status}`);
+    const arrayBuf = await res.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(arrayBuf);
+    this.bufferCache.set(song.audioUrl, decoded);
+    return decoded;
+  }
+
+  _stopBufferSource() {
+    if (this.activeBufferSource) {
+      try {
+        this.activeBufferSource.stop();
+        this.activeBufferSource.disconnect();
+      } catch {
+        // Ignore already stopped source
+      }
+      this.activeBufferSource = null;
+    }
+  }
+
+  /**
    * Starts a full song with a lead-in countdown (negative songTime until beat 0).
    */
   startSong(song, leadInSec = 2.0) {
@@ -110,13 +143,24 @@ export class AudioEngine {
       this._scheduleCountdownTick(ctx.currentTime + i * step, i === 3);
     }
 
-    this._startScheduler();
+    if (song.audioUrl) {
+      const buffer = this.bufferCache.get(song.audioUrl);
+      if (buffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(this.musicGain);
+        src.start(this.songStartCtxTime, song.audioOffsetSec || 0);
+        this.activeBufferSource = src;
+      }
+    } else {
+      this._startScheduler();
+    }
   }
 
   /**
-   * Plays an 8-second chorus preview on the lobby screen.
+   * Plays an ~9-second preview on the lobby screen (supports both synth and audio-file tracks).
    */
-  previewSong(song, onEnd) {
+  async previewSong(song, onEnd) {
     if (this.isPreviewing && this.previewSongId === song.id) {
       this.stop();
       if (onEnd) onEnd();
@@ -125,25 +169,43 @@ export class AudioEngine {
     this.stop();
     const ctx = this.ensureContext();
     const secPerBeat = 60 / song.bpm;
-    const startOffsetSec = (song.previewStartBeat || 32) * secPerBeat;
+    const startOffsetSec = (song.previewStartBeat ?? 32) * secPerBeat;
 
     this.activeSong = song;
-    this.songStartCtxTime = ctx.currentTime - startOffsetSec + 0.06;
     this.isPlaying = true;
     this.isPaused = false;
     this.isPreviewing = true;
     this.previewSongId = song.id;
 
-    // Fast-forward event index to previewStartBeat
-    this.nextEventIndex = 0;
-    while (
-      this.nextEventIndex < song.events.length &&
-      song.events[this.nextEventIndex].beat < (song.previewStartBeat || 32)
-    ) {
-      this.nextEventIndex++;
+    if (song.audioUrl) {
+      try {
+        const buffer = await this.preloadSong(song);
+        if (!this.isPreviewing || this.previewSongId !== song.id) return false;
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(this.musicGain);
+        const offset = Math.min(Math.max(0, startOffsetSec + (song.audioOffsetSec || 0)), Math.max(0, buffer.duration - 1));
+        src.start(ctx.currentTime + 0.04, offset, 9.5);
+        this.activeBufferSource = src;
+        this.songStartCtxTime = ctx.currentTime - startOffsetSec + 0.04;
+      } catch (err) {
+        console.warn('[Audio] Preview load failed:', err);
+        this.stop();
+        if (onEnd) onEnd();
+        return false;
+      }
+    } else {
+      this.songStartCtxTime = ctx.currentTime - startOffsetSec + 0.06;
+      this.nextEventIndex = 0;
+      while (
+        this.nextEventIndex < song.events.length &&
+        song.events[this.nextEventIndex].beat < (song.previewStartBeat || 32)
+      ) {
+        this.nextEventIndex++;
+      }
+      this._startScheduler();
     }
 
-    this._startScheduler();
     this.previewStopTimer = setTimeout(() => {
       this.stop();
       if (onEnd) onEnd();
@@ -156,6 +218,9 @@ export class AudioEngine {
     this.pausedAtSongTime = this.getSongTime();
     this.isPaused = true;
     this._stopScheduler();
+    if (this.activeSong?.audioUrl) {
+      this._stopBufferSource();
+    }
     this.ctx.suspend();
   }
 
@@ -164,11 +229,32 @@ export class AudioEngine {
     this.ctx.resume();
     this.songStartCtxTime = this.ctx.currentTime - this.pausedAtSongTime;
     this.isPaused = false;
-    this._startScheduler();
+    if (this.activeSong?.audioUrl) {
+      const buffer = this.bufferCache.get(this.activeSong.audioUrl);
+      if (buffer) {
+        this._stopBufferSource();
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(this.musicGain);
+        const baseOffset = this.activeSong.audioOffsetSec || 0;
+        if (this.pausedAtSongTime < 0) {
+          src.start(this.songStartCtxTime, baseOffset);
+        } else {
+          const offset = this.pausedAtSongTime + baseOffset;
+          if (offset < buffer.duration) {
+            src.start(this.ctx.currentTime, offset);
+          }
+        }
+        this.activeBufferSource = src;
+      }
+    } else {
+      this._startScheduler();
+    }
   }
 
   stop() {
     this._stopScheduler();
+    this._stopBufferSource();
     if (this.previewStopTimer) {
       clearTimeout(this.previewStopTimer);
       this.previewStopTimer = null;

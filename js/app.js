@@ -600,10 +600,10 @@ class RhyApp {
       });
 
       const previewBtn = card.querySelector('.btn-preview');
-      previewBtn.addEventListener('click', (e) => {
+      previewBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
         this.selectedSongId = song.id;
-        this.audio.previewSong(song, () => this._renderTracks());
+        await this.audio.previewSong(song, () => this._renderTracks());
         this._renderTracks();
       });
 
@@ -656,12 +656,22 @@ class RhyApp {
     }
   }
 
-  startSelectedSong() {
+  async startSelectedSong() {
     this.audio.stop();
     if (this.settings.autoFullscreen && !this._isFullscreen()) {
       this._enterFullscreen();
     }
     const song = SONGS.find((s) => s.id === this.selectedSongId) || SONGS[0];
+
+    if (song.audioUrl) {
+      try {
+        await this.audio.preloadSong(song);
+      } catch (err) {
+        console.error('[Audio] Failed to load track audio:', err);
+        this.showToast('오디오 파일을 불러오지 못했습니다. 다시 시도해 주세요.');
+        return;
+      }
+    }
 
     this.dom.topbar.classList.add('hidden');
     this.dom.lobbyScreen.classList.add('hidden');

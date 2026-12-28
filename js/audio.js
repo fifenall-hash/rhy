@@ -240,6 +240,15 @@ export class AudioEngine {
       case 'lead':
         this._playLead(time, ev.note, (ev.dur ?? 0.4) * secPerBeat, ev.vel ?? 0.45);
         break;
+      case 'pluck':
+        this._playPluck(time, ev.note, (ev.dur ?? 0.35) * secPerBeat, ev.vel ?? 0.45);
+        break;
+      case 'chip':
+        this._playChip(time, ev.note, (ev.dur ?? 0.3) * secPerBeat, ev.vel ?? 0.38);
+        break;
+      case 'bell':
+        this._playBell(time, ev.note, (ev.dur ?? 0.5) * secPerBeat, ev.vel ?? 0.42);
+        break;
     }
   }
 
@@ -389,6 +398,71 @@ export class AudioEngine {
     osc2.start(time);
     osc1.stop(time + dur + 0.1);
     osc2.stop(time + dur + 0.1);
+  }
+
+  _playPluck(time, midi, dur, vel) {
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(midiToFreq(midi), time);
+
+    filter.type = 'lowpass';
+    filter.Q.value = 1.6;
+    filter.frequency.setValueAtTime(3200, time);
+    filter.frequency.exponentialRampToValueAtTime(520, time + Math.min(dur + 0.12, 0.32));
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(vel * 0.45, time + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.14);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + dur + 0.16);
+  }
+
+  _playChip(time, midi, dur, vel) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(midiToFreq(midi), time);
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(vel * 0.24, time + 0.004);
+    gain.gain.setValueAtTime(vel * 0.2, time + Math.max(0.02, dur * 0.8));
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.03);
+
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(time);
+    osc.stop(time + dur + 0.05);
+  }
+
+  _playBell(time, midi, dur, vel) {
+    const freq = midiToFreq(midi);
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, time);
+    osc2.frequency.setValueAtTime(freq * 2.0, time);
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(vel * 0.34, time + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur + 0.25);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(this.musicGain);
+    osc1.start(time);
+    osc2.start(time);
+    osc1.stop(time + dur + 0.28);
+    osc2.stop(time + dur + 0.28);
   }
 
   _scheduleCountdownTick(time, isGo) {

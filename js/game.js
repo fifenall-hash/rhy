@@ -195,6 +195,14 @@ export class RhythmGame {
         miss: WINDOWS.miss * 1.25,
       };
     }
+    if (this.difficulty === 'master') {
+      return {
+        perfect: WINDOWS.perfect * 0.86,
+        great: WINDOWS.great * 0.88,
+        good: WINDOWS.good * 0.88,
+        miss: WINDOWS.miss * 0.9,
+      };
+    }
     return WINDOWS;
   }
 
@@ -293,7 +301,10 @@ export class RhythmGame {
 
     if (judge === 'miss') {
       this.combo = 0;
-      const hpPenalty = this.difficulty === 'very-easy' ? 3 : this.difficulty === 'easy' ? 6 : 9;
+      const hpPenalty =
+        this.difficulty === 'very-easy' ? 3 :
+        this.difficulty === 'easy' ? 6 :
+        this.difficulty === 'master' ? 12 : 9;
       this.hp = Math.max(0, this.hp - hpPenalty);
       this.fever = Math.max(0, this.fever - 14);
       this.screenShake = 6;
@@ -304,7 +315,9 @@ export class RhythmGame {
       this.score += Math.round((SCORE_BASE[judge] + comboBonus) * multiplier);
       const hpGain = this.difficulty === 'very-easy'
         ? (judge === 'perfect' ? 3.2 : 1.8)
-        : (judge === 'perfect' ? 2.2 : 1.0);
+        : this.difficulty === 'master'
+          ? (judge === 'perfect' ? 1.8 : 0.7)
+          : (judge === 'perfect' ? 2.2 : 1.0);
       this.hp = Math.min(100, this.hp + hpGain);
       this.comboPop = 1.0;
 

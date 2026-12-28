@@ -1,7 +1,7 @@
 /**
  * RHY — Main Application Controller
  */
-import { SONGS, DIFFICULTY_LABELS, getChartForSong } from './songs.js';
+import { SONGS, DIFFICULTY_LABELS, getNoteCount } from './songs.js';
 import { AudioEngine } from './audio.js';
 import { RhythmGame } from './game.js';
 import { PWAManager } from './pwa.js';
@@ -41,6 +41,7 @@ class RhyApp {
     this.records = loadJson(STORAGE_RECORDS, {});
     this.selectedSongId = SONGS[0].id;
     this.selectedDifficulty = 'normal';
+    this.selectedSort = 'default';
     this.bannerDismissed = false;
     this.activePointers = new Map();
 
@@ -84,8 +85,12 @@ class RhyApp {
       btnCloseInstall: $('btn-close-install'),
 
       // Lobby UI
+      trackSectionTitle: $('track-section-title'),
       trackGrid: $('track-grid'),
       diffButtons: Array.from(document.querySelectorAll('.diff-btn')),
+      sortButtons: Array.from(document.querySelectorAll('.sort-btn')),
+      launchSelectedTitle: $('launch-selected-title'),
+      launchSelectedMeta: $('launch-selected-meta'),
       speedMinus: $('speed-minus'),
       speedPlus: $('speed-plus'),
       speedDisplay: $('speed-display'),
@@ -150,6 +155,15 @@ class RhyApp {
       btn.addEventListener('click', () => {
         this.selectedDifficulty = btn.dataset.diff;
         this.dom.diffButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        this._renderTracks();
+      });
+    });
+
+    // Sort selection
+    this.dom.sortButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.selectedSort = btn.dataset.sort;
+        this.dom.sortButtons.forEach((b) => b.classList.toggle('active', b === btn));
         this._renderTracks();
       });
     });
@@ -376,7 +390,7 @@ class RhyApp {
   }
 
   _stepSpeed(delta) {
-    this.settings.scrollSpeed = Math.round(Math.max(0.4, Math.min(2.5, this.settings.scrollSpeed + delta)) * 10) / 10;
+    this.settings.scrollSpeed = Math.round(Math.max(0.4, Math.min(3.0, this.settings.scrollSpeed + delta)) * 10) / 10;
     this._persistSettings();
     this._syncSettingsUI();
   }
@@ -416,11 +430,25 @@ class RhyApp {
 
   _renderTracks() {
     this.dom.trackGrid.innerHTML = '';
+    if (this.dom.trackSectionTitle) {
+      this.dom.trackSectionTitle.textContent = `TRACK SELECT (${SONGS.length})`;
+    }
 
-    for (const song of SONGS) {
+    const orderedSongs = [...SONGS];
+    if (this.selectedSort === 'bpm') {
+      orderedSongs.sort((a, b) => a.bpm - b.bpm || a.seed - b.seed);
+    } else if (this.selectedSort === 'level') {
+      orderedSongs.sort(
+        (a, b) =>
+          (a.levels[this.selectedDifficulty] || 1) - (b.levels[this.selectedDifficulty] || 1) ||
+          a.bpm - b.bpm
+      );
+    }
+
+    for (const song of orderedSongs) {
       const selected = song.id === this.selectedSongId;
       const lvl = song.levels[this.selectedDifficulty];
-      const noteCount = getChartForSong(song.id, this.selectedDifficulty).length;
+      const noteCount = getNoteCount(song.id, this.selectedDifficulty);
       const recKey = `${song.id}_${this.selectedDifficulty}`;
       const rec = this.records[recKey];
       const isPlayingPreview = this.audio.isPreviewing && this.audio.previewSongId === song.id;
@@ -465,6 +493,20 @@ class RhyApp {
       });
 
       this.dom.trackGrid.appendChild(card);
+    }
+
+    this._syncLaunchDock();
+  }
+
+  _syncLaunchDock() {
+    const song = SONGS.find((s) => s.id === this.selectedSongId) || SONGS[0];
+    const diffLabel = DIFFICULTY_LABELS[this.selectedDifficulty] || this.selectedDifficulty.toUpperCase();
+    const lvl = song.levels[this.selectedDifficulty];
+    if (this.dom.launchSelectedTitle) {
+      this.dom.launchSelectedTitle.textContent = song.title;
+    }
+    if (this.dom.launchSelectedMeta) {
+      this.dom.launchSelectedMeta.textContent = `${diffLabel} · LV.${lvl} · ${song.bpm} BPM`;
     }
   }
 

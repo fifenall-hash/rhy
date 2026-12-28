@@ -88,20 +88,32 @@
 
         <!-- Track List Header -->
         <div class="section-head">
-          <h2 class="section-title">TRACK SELECT</h2>
+          <div class="section-left">
+            <h2 id="track-section-title" class="section-title">TRACK SELECT (20)</h2>
+            <div class="sort-selector" role="group" aria-label="곡 정렬">
+              <button type="button" class="sort-btn active" data-sort="default">기본순</button>
+              <button type="button" class="sort-btn" data-sort="bpm">BPM순</button>
+              <button type="button" class="sort-btn" data-sort="level">레벨순</button>
+            </div>
+          </div>
           <div class="diff-selector" role="tablist" aria-label="난이도 선택">
             <button type="button" class="diff-btn" data-diff="very-easy">VERY EASY</button>
             <button type="button" class="diff-btn" data-diff="easy">EASY</button>
             <button type="button" class="diff-btn active" data-diff="normal">NORMAL</button>
             <button type="button" class="diff-btn" data-diff="hard">HARD</button>
+            <button type="button" class="diff-btn" data-diff="master">MASTER</button>
           </div>
         </div>
 
         <!-- Track Cards Grid -->
         <section id="track-grid" class="track-grid" aria-label="트랙 목록"></section>
 
-        <!-- Launch Dock -->
+        <!-- Sticky Launch Dock -->
         <section class="launch-dock">
+          <div class="launch-selected">
+            <div id="launch-selected-title" class="launch-selected-title">NEON PULSE</div>
+            <div id="launch-selected-meta" class="launch-selected-meta">NORMAL · LV.6 · 120 BPM</div>
+          </div>
           <div class="launch-options">
             <div class="quick-control">
               <span>노트 속도</span>
@@ -185,7 +197,7 @@
           <span>노트 스크롤 속도</span>
           <span id="val-speed" class="setting-val">1.4x</span>
         </div>
-        <input id="range-speed" type="range" min="0.4" max="2.5" step="0.1" value="1.4" />
+        <input id="range-speed" type="range" min="0.4" max="3.0" step="0.1" value="1.4" />
       </div>
 
       <div class="setting-row">
